@@ -1,10 +1,22 @@
 {
   "name": "yonsei-irb",
-  "description": "연구계획서 한 부로 연세대학교 IRB 신규 심의 서류 묶음을 만드는 Claude 스킬 7개: 정보 추출, 심의 유형 판단, 공식 서식 기입, 설명문·동의, 위험·개인정보, 서류 간 일관성 검사와 26개 항목 모의심사.",
-  "version": "1.0.0",
-  "author": { "name": "Rang-L" },
+  "description": "연구계획서 한 부로 연세대학교 IRB 신규 심의 서류 묶음을 만드는 Claude 스킬 7개: 정보 추출, 심의 유형 판단, 공식 서식 기입, 설명문·동의, 위험·개인정보, 서류 간 일관성 검사와 36개 항목 모의심사. 온라인 설문과 면담·FGI 연구 지원.",
+  "version": "1.1.0",
+  "author": {
+    "name": "Rang-L"
+  },
   "homepage": "https://github.com/Rang-L/yonsei-irb-skill",
   "repository": "https://github.com/Rang-L/yonsei-irb-skill",
   "license": "MIT",
-  "keywords": ["irb", "yonsei", "research-ethics", "survey", "thesis", "연세대", "연구윤리"]
+  "keywords": [
+    "irb",
+    "yonsei",
+    "research-ethics",
+    "survey",
+    "thesis",
+    "연세대",
+    "연구윤리",
+    "interview",
+    "qualitative"
+  ]
 }

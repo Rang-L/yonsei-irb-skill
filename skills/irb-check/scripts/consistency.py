@@ -2,8 +2,16 @@
 """IRB 서류끼리 같은 사실이 같은 값으로 적혔는지 대조한다.
 
 facts.json에 사실마다 기준값(expect), 키워드(keyword), 값을 뽑을 정규식(pattern)을 적는다.
-서류마다 키워드 바로 뒤(30글자 안)에 나오는 첫 값을 뽑아 기준값과 다르면 '불일치',
-어느 서류에서도 못 찾으면 '?'로 보고한다. '총', '약', 띄어쓰기, 쉼표 차이는 무시한다.
+키워드 뒤 window글자(기본 40) 안에서 처음 나오는 값, 그리고 키워드가 바로 뒤에 붙은 값
+("…30일까지")을 그 사실의 값으로 본다. 줄이 바뀌어도 찾는다.
+기준값과 다르면 '✗ 불일치'로, 앞뒤 문맥과 함께 보여 준다.
+어느 서류에서도 못 찾으면 '?'. '총', '약', 띄어쓰기, 쉼표 차이는 무시한다.
+
+facts.json 항목에 쓸 수 있는 키:
+    name, expect, keyword, pattern   (필수)
+    window   키워드와 값 사이 최대 글자 수 (기본 40)
+    ignore   이 정규식에 맞는 값은 무시 (예: 선행연구 인원 "8–15명")
+    note     불일치일 때 함께 보여 줄 안내
 
 사용:
     python3 consistency.py facts.json 서류1 서류2 ...
@@ -19,8 +27,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from doc_text import extract  # noqa: E402
 
-
-WINDOW = 30  # 키워드 뒤 몇 글자 안에서 값을 찾을지
+DEFAULT_WINDOW = 40
 
 
 def norm(s: str) -> str:
@@ -28,38 +35,58 @@ def norm(s: str) -> str:
     return re.sub(r"^(총|약|최대|최소)", "", s)
 
 
-def values_after_keyword(line, kw, pat):
-    """키워드마다 바로 뒤(WINDOW 글자 안)에 나오는 첫 값만 뽑는다."""
-    out = []
-    for m in kw.finditer(line):
-        v = pat.search(line, m.end(), m.end() + WINDOW)
-        if v:
-            out.append(v.group(0))
-    return out
+def flat(text: str) -> str:
+    """줄바꿈과 마크다운 기호를 공백으로 바꿔 한 줄로 만든다."""
+    text = re.sub(r"[#*|>`]+", " ", text)
+    return re.sub(r"\s+", " ", text)
+
+
+def find_values(text, kw, pat, window, ignore):
+    """(값, 문맥) 목록.
+
+    1) 키워드마다, 그 뒤 window글자 안에서 처음 나오는 값 하나
+    2) 값 바로 뒤에 띄어쓰기 없이 키워드가 붙은 값 ("30일까지")
+    """
+    hits = {}
+
+    def keep(m):
+        if ignore and ignore.search(text, max(0, m.start() - 3), m.end() + 3):
+            return
+        ctx = text[max(0, m.start() - 25) : m.end() + 15].strip()
+        hits[m.start()] = (m.group(0), ctx)
+
+    for k in kw.finditer(text):
+        m = pat.search(text, k.end())
+        if m and m.start() - k.end() <= window:
+            keep(m)
+    for m in pat.finditer(text):
+        if kw.match(text, m.end()):
+            keep(m)
+    return [hits[p] for p in sorted(hits)]
 
 
 def check(facts, docs):
     texts = {}
     for d in docs:
         try:
-            texts[d] = extract(d).splitlines()
+            texts[d] = flat(extract(d))
         except Exception as e:  # 읽을 수 없는 파일은 건너뛰고 알린다
             print(f"[건너뜀] {Path(d).name}: {e}")
     problems = 0
     for f in facts:
         kw = re.compile(f["keyword"])
         pat = re.compile(f["pattern"])
+        ignore = re.compile(f["ignore"]) if f.get("ignore") else None
+        window = int(f.get("window", DEFAULT_WINDOW))
         expect = norm(f["expect"])
         found_any = False
         rows = []
-        for d, lines in texts.items():
-            vals = []
-            for ln in lines:
-                vals += values_after_keyword(ln, kw, pat)
+        for d, text in texts.items():
+            vals = find_values(text, kw, pat, window, ignore)
             if not vals:
                 continue
             found_any = True
-            bad = sorted({v for v in vals if norm(v) != expect})
+            bad = [(v, c) for v, c in vals if norm(v) != expect]
             if bad:
                 rows.append((Path(d).name, bad))
         name = f["name"]
@@ -67,13 +94,18 @@ def check(facts, docs):
             problems += 1
             print(f"✗ {name}: 기준 '{f['expect']}'")
             for doc, bad in rows:
-                print(f"    {doc}: {', '.join(bad)}")
+                seen = set()
+                for v, c in bad:
+                    if (v, c) in seen:
+                        continue
+                    seen.add((v, c))
+                    print(f"    {doc}: {v}   …{c}…")
+            if f.get("note"):
+                print(f"    참고: {f['note']}")
         elif not found_any:
-            print(f"? {name}: 어느 서류에서도 찾지 못함 (키워드 확인)")
+            print(f"? {name}: 어느 서류에서도 찾지 못함 (키워드나 window 확인)")
         else:
             print(f"✓ {name}: '{f['expect']}'")
-        if f.get("note") and rows:
-            print(f"    참고: {f['note']}")
     return problems
 
 
@@ -82,5 +114,5 @@ if __name__ == "__main__":
         sys.exit(__doc__)
     facts = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))["facts"]
     n = check(facts, sys.argv[2:])
-    print(f"\n불일치 {n}건")
+    print(f"\n불일치 {n}건 (문맥을 보고 실제로 다른 값인지 확인하세요)")
     sys.exit(1 if n else 0)

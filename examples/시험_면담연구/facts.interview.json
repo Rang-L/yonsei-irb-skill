@@ -1,0 +1,9 @@
+{
+  "facts": [
+    {"name": "참여 인원", "expect": "8명", "keyword": "석사과정생|참여 인원|참여자 수|연구 대상", "pattern": "\\d{1,3}\\s*명"},
+    {"name": "사례비", "expect": "2만원", "keyword": "1회당|사례비|상품권", "pattern": "\\d+\\s*만\\s*원"},
+    {"name": "연구 종료일", "expect": "2027년 6월 30일", "keyword": "연구기간|까지", "pattern": "20\\d\\d\\s*년\\s*\\d{1,2}\\s*월\\s*\\d{1,2}\\s*일"},
+    {"name": "면담 시간", "expect": "60–90분", "keyword": "1회", "pattern": "\\d{2}\\s*[–-]\\s*\\d{2}\\s*분"},
+    {"name": "보관 기간", "expect": "3년", "keyword": "보관|연구실", "pattern": "\\d+\\s*년"}
+  ]
+}
