@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.DS_Store
+# 실제 연구 서류는 올리지 않는다
+IRB/
+*.hwp
+*.hwpx
+facts.json
