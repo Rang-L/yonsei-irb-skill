@@ -14,14 +14,14 @@
 Claude Code에서:
 
 ```bash
-git clone https://github.com/<계정>/yonsei-irb-skill.git
+git clone https://github.com/Rang-L/yonsei-irb-skill.git
 cp -r yonsei-irb-skill/skills/irb* ~/.claude/skills/
 ```
 
 플러그인으로:
 
 ```
-/plugin marketplace add <계정>/yonsei-irb-skill
+/plugin marketplace add Rang-L/yonsei-irb-skill
 /plugin install yonsei-irb
 ```
 

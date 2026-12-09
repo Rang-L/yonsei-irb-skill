@@ -2,14 +2,14 @@
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "yonsei-irb-skill",
   "description": "연세대 IRB 서류 스킬 팩",
-  "owner": { "name": "<작성자>" },
+  "owner": { "name": "Rang-L" },
   "plugins": [
     {
       "name": "yonsei-irb",
       "description": "연구계획서로 연세대 IRB 신규 심의 서류 묶음을 만드는 스킬 7개와 일관성 검사 스크립트.",
       "source": "./",
       "category": "productivity",
-      "homepage": "https://github.com/<계정>/yonsei-irb-skill"
+      "homepage": "https://github.com/Rang-L/yonsei-irb-skill"
     }
   ]
 }
